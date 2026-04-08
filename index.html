@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Årshjul – Ebba Petterssons privatskola</title>
+    
+    <!-- Säkrare servrar (cdnjs) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+</head>
+<body class="bg-slate-50">
+    
+    <div id="loading" class="flex flex-col items-center justify-center min-h-screen text-slate-500 p-8 text-center">
+        <svg class="animate-spin h-10 w-10 text-blue-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <h2 class="text-xl font-bold text-slate-700 mb-2">Laddar årshjulet...</h2>
+        <p class="max-w-md text-sm">Om denna text inte försvinner beror det troligen på att din dators nätverk blockerar skripten som ritar upp hjulet.</p>
+    </div>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Göm laddningsskärmen när koden faktiskt körs
+        document.getElementById('loading').style.display = 'none';
+
+        const { useState, useEffect } = React;
+
+        // --- Ikoner ---
+        const IconCalendar = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        );
+        const IconChevronRight = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m9 18 6-6-6-6"/></svg>
+        );
+        const IconInfo = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        );
+        const IconCheckCircle2 = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const IconRefreshCw = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        );
+        const IconLayers = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+        );
+        const IconShieldCheck = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const IconHeartPulse = ({ size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
+        );
+
+        // --- DATA ---
+        
+        // UPPDATERAD: Systematiskt Kvalitetsarbete (SKA) - Ebba Petterssons privatskola (Inkl. F-6 detaljer)
+        const qualityData = [
+          { id: 1, name: 'Januari', color: '#60A5FA', events: [
+            'Skolnivå: Analys av ht-betyg & beslut om resurser/stöd', 
+            'Ämneslag: Halvårsrapport (framsteg, åtgärder) & workshop', 
+            'F-6: Betygsanalys År 6. Jämförelse ämnen/kön. Uppföljning mot mål i alla verksamheter.',
+            'Org: Budget för nästa år förankras, tjänstefördelning börjar',
+            '📅 7-8 jan: Studiedagar',
+            '📅 11 jan: Vårterminen börjar'
+          ] },
+          { id: 2, name: 'Februari', color: '#3B82F6', events: [
+            'Skolnivå: Utvecklingssamtal 2, Skolverkets enkäter', 
+            'Elevhälsa: Terminsutvärdering ÅP, överlämningar till Indra 2 (ESA/AST)',
+            'F-6 (Fritids/F-klass): Utvärdering av läroplansfokus och planering inför lov.',
+            'F-6: Sammanställning bedömningsstöd del 2 (F-klass)',
+            '📅 v. 7: Sportlov'
+          ] },
+          { id: 3, name: 'Mars', color: '#2563EB', events: [
+            'Skolnivå: Lönesamtal, tjänstefördelning och schemaramar', 
+            'Ämneslag: Fördjupning i mål & kollegialt lärande',
+            'F-6: Klassgenomgångar inför resursfördelning. Analys av kunskaper, oro, frånvaro (med spec/bitr rektor).',
+            'Överlämningar: Info förskola->F-klass, klasslärare besöker åk 3 & 6, nya klasser åk 7 skapas (del 1)',
+            'NP: Åk 3 startar (15 mars), Åk 9 (Svenska C-prov)',
+            '📅 10 & 12 mars: Studiedag & Operation Välgörenhet',
+            '📅 v. 13: Påsklov börjar'
+          ] },
+          { id: 4, name: 'April', color: '#1D4ED8', events: [
+            'Skolnivå: Uppföljning av enkäter, ledningen sammanställer behov', 
+            'Ämneslag: Löpande återkoppling av vårens insatser till rektor', 
+            'F-6: Löpande screeningar (H4, LegiLexi)',
+            'Överlämningar: Beslut om nya klasser (F->1, 3->4, 7), överlämning spec-spec åk 6->7',
+            'NP: Åk 6 (Svenska), Åk 9 (Engelska & NO)',
+            '📅 2 & 30 april: Fritids stänger kl 15.00'
+          ] },
+          { id: 5, name: 'Maj', color: '#1E40AF', events: [
+            'Skolnivå: Sista resultatuppföljningen inför slutbetyg, utvärdera årets SKA-mål', 
+            'Ämneslag: Slutanalys (metoder & resultat) samt förslag inför nästa år',
+            'F-6: Sammanställning nationella prov År 3 & 6.',
+            'Överlämningar: Inskolning F-klass, överlämningar 3->4 & 6->7',
+            'NP: Åk 3 avslutas, Åk 6 (Ma/Eng), Åk 9 (SO/Ma)',
+            '📅 7 & 18 maj: Lovdag & Studiedag'
+          ] },
+          { id: 6, name: 'Juni', color: '#1E3A8A', events: [
+            'Skolnivå: Betygssättning 6-9, omdömen F-5, SKR sammanställs', 
+            'Ämneslag/Ledning: Kvalitetsmöte för all personal', 
+            'F-6: Sammantagen utvärdering mot målen, förslag till förbättringar. (Rapport till bitr rektor)',
+            'Elevhälsa: Schemalägga stöd för nästa år, planera kontakter inför skolstart',
+            '📅 10-11 juni: Skolavslutningar',
+            '📅 14 juni: Studiedag (Fritids stängt)',
+            '📅 24 juni: Fritids stänger kl 15.00'
+          ] },
+          { id: 7, name: 'Juli', color: '#BFDBFE', events: [
+            '📅 v. 28-31: Fritids sommarstängt (öppnar 9 augusti)'
+          ] },
+          { id: 8, name: 'Augusti', color: '#93C5FD', events: [
+            'Skolnivå: Uppstartsdagar! Analys av fjolåret & fastställa årets mål', 
+            'Ämneslag: Uppstart & bestämma gemensamma rutiner för dokumentation', 
+            'F-6: Nulägesanalys (kunskap/socialt) kopplat till verksamhetsplan. Mål formuleras.',
+            'F-6: Scheman, resursfördelning, identifiera fokusområden.',
+            'Elevhälsa: Kartläggning nya elever, egenvårdsinfo',
+            'Överlämningar: Kontakt gällande stödbehov, nya grupper F-klass formas',
+            '📅 11 aug: Studiedag (Fritids stängt)',
+            '📅 17 aug: Höstterminen börjar'
+          ] },
+          { id: 9, name: 'September', color: '#60A5FA', events: [
+            'Skolnivå: Utvecklingssamtal F-9, första resultatsavstämningen', 
+            'Ämneslag: Nulägesanalys färdigställs', 
+            'F-6: Nulägesanalys (kunskap/socialt) kopplat till verksamhetsplan. Mål formuleras.',
+            'Elevhälsa: Uppföljning och revidering av anpassningar/ÅP',
+            'Överlämningar: Konferenstid avsätts för att följa upp åk 1, 4 och 7',
+            '📅 24 sep: Stängningsdag (skola/fritids stängt)'
+          ] },
+          { id: 10, name: 'Oktober', color: '#3B82F6', events: [
+            'Skolnivå: Resultatuppföljning 1, trygghets- och trivselenkät', 
+            'Ämneslag: Tidig uppföljning (närvaro, formativ bedömning, delning av mönster)', 
+            'F-6: Klassgenomgångar (Sammanställning kunskaper, oro, frånvaro). Samverkan fritids/skola.',
+            'Org: Elevprognoser och tidig budgetplanering inför nästa år',
+            '📅 v. 44: Höstlov',
+            '📅 30 okt: Fritids stänger kl 15.00'
+          ] },
+          { id: 11, name: 'November', color: '#2563EB', events: [
+            'Skolnivå: Analys av trygghetsenkät, medarbetarsamtal startar', 
+            'Ämneslag: Rektor återkopplar skolnivåmönster', 
+            'F-6: Löpande screeningar (H4, LegiLexi)',
+            'NP: Muntliga delprov åk 6 & 9',
+            '📅 21 nov: Julbasar',
+            '📅 23 nov: Kompensationsledigt'
+          ] },
+          { id: 12, name: 'December', color: '#1D4ED8', events: [
+            'Skolnivå: Betygssättning 6-9, omdömen F-5, rektors terminsavstämning', 
+            'F-6: Sammanställning bedömningsstöd (F-klass). Vilka områden sticker ut?',
+            'Elevhälsa: SYV-möten (åk 9) påbörjas', 
+            'NP: Muntliga delprov åk 6 & 9 avslutas',
+            '📅 18 dec: Julavslutning',
+            '📅 23 & 30 dec: Fritids stänger kl 15.00'
+          ] },
+        ];
+
+        const qualityOngoing = [
+          'Kort dokumentation: Återkommande analyser/observationer (5–10 min/vecka)',
+          'Ämneslagsmöten: Minst 1 ggr/månad med SKA som stående punkt',
+          'Återkoppling: Rektor/bitr.rektor ger kontinuerlig feedback på kvalitetsarbetet',
+          'F-6 Löpande: H4, LegiLexi, Bedömningsstöd'
+        ];
+
+        const workEnvData = [
+          { id: 1, name: 'Januari', color: '#4ADE80', events: ['Planera MAS-arbetet (Medarbetarsamtal)', 'Arbetsmiljökartläggning planering'] },
+          { id: 2, name: 'Februari', color: '#22C55E', events: ['Medarbetarsamtal genomförs','Fortsatt arbete med kartläggning'] },
+          { id: 3, name: 'Mars', color: '#16A34A', events: ['Lönesamtal'] },
+          { id: 4, name: 'April', color: '#15803D', events: ['medarbetarsamtal', 'Lönerevision (SL)'] },
+          { id: 5, name: 'Maj', color: '#166534', events: ['Lönerevision (Kommunal, Vision, Vårdförbundet)','Hälsoundersökning, personal'] },
+          { id: 6, name: 'Juni', color: '#14532D', events: ['Städuppföljning', 'Öva utrymning'] },
+          { id: 7, name: 'Juli', color: '#BBF7D0', events: ['Semesterperiod'] },
+          { id: 8, name: 'Augusti', color: '#86EFAC', events: ['Genomgång av krisplan', 'Informera om systematiskt arbetsmiljöarbete'] },
+          { id: 9, name: 'September', color: '#4ADE80', events: ['Fördelning av arbetsmiljöuppgifter (skyddsombud, idrott, kemi)'] },
+          { id: 10, name: 'Oktober', color: '#22C55E', events: ['Fysisk arbetsmiljö / skyddsrond med skyddsombud', 'Städuppföljning'] },
+          { id: 11, name: 'November', color: '#16A34A', events: ['Arbetsmiljökartläggning', 'Medarbetarenkät'] },
+          { id: 12, name: 'December', color: '#15803D', events: ['Genomföra MAS', 'Utvärdera handlingsplanen i SAM'] },
+        ];
+
+        const workEnvOngoing = [
+          'Introduktion av nya medarbetare',
+          'Personalmöten (1 ggr/månad)',
+          'Samverkansmöte (var 6:e vecka)',
+          'Elevråd',
+          'Riskbedömningar och skyddsronder',
+          'Uppföljning/utreda tillbud och hot',
+          'Arbeta med rehabilitering/anpassningar och ohälsa'
+        ];
+
+        const studentHealthData = [
+          { id: 1, name: 'Januari', color: '#FB923C', events: ['Planera vårens insatser', 'Uppföljning av beslut kring ÅP', 'SU-grupp, anpassad studiegång'] },
+          { id: 2, name: 'Februari', color: '#F97316', events: ['Klasskonferenser i alla årskurser', 'Hälsosamtal åk 8', 'Gymnasievalet (genomgång fri kvot)'] },
+          { id: 3, name: 'Mars', color: '#EA580C', events: ['Planering inför NP', 'Trygghetsvandring med elever', 'Workshop kring skolfrånvaro'] },
+          { id: 4, name: 'April', color: '#C2410C', events: ['Överlämningar mellan stadier', 'Sätta samman nya klasser åk 4 och 7', 'Analys av anmälda kränkningar'] },
+          { id: 5, name: 'Maj', color: '#9A3412', events: ['Uppföljning av individuella stödinsatser', 'Fortsatt arbete med psykisk hälsa och närvaro', 'Fri kvot lämnas in till gymnasiet'] },
+          { id: 6, name: 'Juni', color: '#7C2D12', events: ['Utvärdering/analys av mål för elevhälsan', 'Resursfördelning inför hösten', 'Justering av rutiner och handlingsplaner inför nästa år'] },
+          { id: 7, name: 'Juli', color: '#FED7AA', events: ['Sommarlov'] },
+          { id: 8, name: 'Augusti', color: '#FDBA74', events: ['Uppstartsmöte elevhälsoteam (EHT)', 'Genomgång av elevhälsoplan och rutiner', 'Överlämning av särskilt stöd för nya elever'] },
+          { id: 9, name: 'September', color: '#FB923C', events: ['Kartläggning av elever i behov av stöd (SU-grupp)', 'Skolsköterskans hälsosamtal', 'Start av temaarbete kring trygghet och arbetsro'] },
+          { id: 10, name: 'Oktober', color: '#F97316', events: ['Trivselenkäter och trygghetskartläggning', 'Uppföljning utredning anmälda kränkningar', 'Lovskola åk 6-9'] },
+          { id: 11, name: 'November', color: '#EA580C', events: ['Klasskonferens i alla årskurser', 'Beslut i EHT om insatser utifrån klasskonferenser', 'Analys av trygghetskartläggning'] },
+          { id: 12, name: 'December', color: '#C2410C', events: ['Halvårsavstämning i EHT', 'Uppföljning av stödinsatser', 'Utvärdering av höstterminens arbete'] },
+        ];
+
+        const studentHealthOngoing = [
+          'EHT träffas torsdagar 14.30-16.00',
+          'Varannan vecka möts F-6 och 7-9',
+          'SYV deltar 1 ggr/månad',
+          'Närvarouppföljning varje månad',
+          'Elevsamtal och IUP-samtal',
+          'Handledning av personal och arbetslag'
+        ];
+
+        // --- MATEMATIKFUNKTIONER ---
+        const polarToCartesian = (centerX, centerY, radius, angleInDegrees) => {
+          const angleInRadians = (angleInDegrees - 90) * (Math.PI / 180.0);
+          return {
+            x: centerX + (radius * Math.cos(angleInRadians)),
+            y: centerY + (radius * Math.sin(angleInRadians))
+          };
+        };
+
+        const describeArc = (x, y, innerRadius, outerRadius, startAngle, endAngle) => {
+          const start = polarToCartesian(x, y, outerRadius, endAngle);
+          const end = polarToCartesian(x, y, outerRadius, startAngle);
+          const startInner = polarToCartesian(x, y, innerRadius, endAngle);
+          const endInner = polarToCartesian(x, y, innerRadius, startAngle);
+          const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+          return [
+            "M", start.x, start.y,
+            "A", outerRadius, outerRadius, 0, largeArcFlag, 0, end.x, end.y,
+            "L", endInner.x, endInner.y,
+            "A", innerRadius, innerRadius, 0, largeArcFlag, 1, startInner.x, startInner.y,
+            "Z"
+          ].join(" ");
+        };
+
+        // --- HUVUDKOMPONENT ---
+        function App() {
+          const [activeWheel, setActiveWheel] = useState(0); 
+          const [selectedMonth, setSelectedMonth] = useState(qualityData[7]); // Augusti är valt som standard
+          const [hoveredMonth, setHoveredMonth] = useState(null);
+
+          const wheels = [
+            { title: 'Kvalitetsarbete (SKA)', data: qualityData, ongoing: qualityOngoing, icon: IconLayers, themeColor: 'bg-blue-500', textTheme: 'text-blue-600', ring: 'ring-blue-200' },
+            { title: 'Arbetsmiljö', data: workEnvData, ongoing: workEnvOngoing, icon: IconShieldCheck, themeColor: 'bg-green-500', textTheme: 'text-green-600', ring: 'ring-green-200' },
+            { title: 'Elevhälsa', data: studentHealthData, ongoing: studentHealthOngoing, icon: IconHeartPulse, themeColor: 'bg-orange-500', textTheme: 'text-orange-600', ring: 'ring-orange-200' }
+          ];
+
+          const currentWheel = wheels[activeWheel];
+
+          useEffect(() => {
+            const monthId = selectedMonth ? selectedMonth.id : 8;
+            const newMonthData = currentWheel.data.find(m => m.id === monthId);
+            setSelectedMonth(newMonthData);
+          }, [activeWheel]);
+
+          const size = 500;
+          const center = size / 2;
+          const outerRadius = 220;
+          const innerRadius = 110;
+          const anglePerSlice = 360 / 12;
+
+          return (
+            <div className="min-h-screen p-6 font-sans text-slate-800 flex flex-col items-center">
+              <div className="max-w-6xl w-full mb-8">
+                <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 mb-2 text-center md:text-left">
+                  Årshjul – Ebba Petterssons privatskola
+                </h1>
+                <p className="text-lg text-slate-500 mb-6 text-center md:text-left">Läsåret 2026/2027</p>
+                
+                <div className="flex flex-col md:flex-row gap-3">
+                  {wheels.map((wheel, index) => {
+                    const Icon = wheel.icon;
+                    const isActive = activeWheel === index;
+                    return (
+                      <button
+                        key={index}
+                        onClick={() => setActiveWheel(index)}
+                        className={`flex-1 flex items-center justify-center md:justify-start gap-3 p-4 rounded-2xl transition-all duration-300 font-semibold text-lg border-2 
+                          ${isActive 
+                            ? `bg-white shadow-md border-transparent ${wheel.textTheme} ring-4 ${wheel.ring}` 
+                            : 'bg-transparent border-slate-200 text-slate-500 hover:bg-slate-100 hover:border-slate-300'
+                          }`}
+                      >
+                        <div className={`p-2 rounded-xl ${isActive ? wheel.themeColor + ' text-white' : 'bg-slate-200 text-slate-500'}`}>
+                          <Icon size={20} />
+                        </div>
+                        {wheel.title}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-6 flex flex-col items-center bg-white p-8 rounded-3xl shadow-sm border border-slate-100">
+                  <h2 className="text-xl font-bold mb-6 text-slate-800 flex items-center gap-2">
+                    Välj månad i hjulet
+                  </h2>
+                  <div className="relative w-full max-w-[450px] aspect-square">
+                    <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full drop-shadow-sm">
+                      <circle cx={center} cy={center} r={innerRadius - 10} fill="#f8fafc" />
+                      <text x={center} y={center - 15} textAnchor="middle" className="text-xs font-semibold fill-slate-400 uppercase tracking-widest">
+                        Vald månad
+                      </text>
+                      <text x={center} y={center + 15} textAnchor="middle" className={`text-2xl font-bold fill-slate-800`}>
+                        {selectedMonth ? selectedMonth.name : 'Välj...'}
+                      </text>
+
+                      {currentWheel.data.map((month, index) => {
+                        const startAngle = index * anglePerSlice;
+                        const endAngle = startAngle + anglePerSlice;
+                        const midAngle = startAngle + (anglePerSlice / 2);
+                        
+                        const isSelected = selectedMonth?.id === month.id;
+                        const isHovered = hoveredMonth?.id === month.id;
+                        const isActive = isSelected || isHovered;
+                        
+                        const pullOutDistance = isActive ? 12 : 0;
+                        const transformCenter = polarToCartesian(0, 0, pullOutDistance, midAngle);
+                        const pathData = describeArc(center, center, innerRadius, outerRadius, startAngle, endAngle);
+
+                        let textRotation = midAngle;
+                        if (textRotation > 90 && textRotation < 270) {
+                          textRotation += 180;
+                        }
+                        
+                        const textPos = polarToCartesian(center, center, innerRadius + (outerRadius - innerRadius) / 2, midAngle);
+
+                        return (
+                          <g 
+                            key={month.id}
+                            className="cursor-pointer transition-all duration-300 ease-out origin-center"
+                            style={{ transform: `translate(${transformCenter.x}px, ${transformCenter.y}px)` }}
+                            onMouseEnter={() => setHoveredMonth(month)}
+                            onMouseLeave={() => setHoveredMonth(null)}
+                            onClick={() => setSelectedMonth(month)}
+                          >
+                            <path 
+                              d={pathData} 
+                              fill={month.color} 
+                              className={`transition-all duration-300 ${isActive ? 'opacity-100 drop-shadow-lg' : 'opacity-85 hover:opacity-100'}`}
+                              stroke="white"
+                              strokeWidth="3"
+                            />
+                            <text
+                              x={textPos.x}
+                              y={textPos.y}
+                              textAnchor="middle"
+                              alignmentBaseline="middle"
+                              fill={isActive ? 'white' : 'rgba(255,255,255,0.9)'}
+                              className={`font-bold transition-all duration-300 ${isActive ? 'text-base' : 'text-sm'}`}
+                              transform={`rotate(${textRotation}, ${textPos.x}, ${textPos.y})`}
+                              style={{ pointerEvents: 'none', letterSpacing: '1px' }} 
+                            >
+                              {month.name.substring(0, 3).toUpperCase()}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 flex flex-col gap-6">
+                  <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 relative overflow-hidden flex-1">
+                    <div className={`absolute top-0 left-0 right-0 h-2 ${currentWheel.themeColor}`} />
+                    
+                    {selectedMonth ? (
+                      <>
+                        <div className="flex items-center gap-4 mb-6 mt-2">
+                          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-inner ${currentWheel.themeColor}`}>
+                            <IconCalendar size={28} />
+                          </div>
+                          <div>
+                            <h2 className="text-3xl font-extrabold text-slate-800">{selectedMonth.name}</h2>
+                            <p className={`text-sm font-bold uppercase tracking-wider ${currentWheel.textTheme}`}>
+                              {currentWheel.title}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                            <IconCheckCircle2 size={16} /> Aktiviteter i {selectedMonth.name.toLowerCase()}
+                          </h3>
+                          
+                          {selectedMonth.events.length > 0 ? (
+                            <ul className="space-y-3">
+                              {selectedMonth.events.map((event, idx) => {
+                                // Enkel styling: gör text före kolon fetstil om den finns
+                                const parts = event.split(':');
+                                return (
+                                  <li key={idx} className="flex items-start gap-3 p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
+                                    <IconChevronRight size={20} className={`${currentWheel.textTheme} mt-0.5 shrink-0`} />
+                                    <span className="text-slate-700 font-medium leading-relaxed">
+                                      {parts.length > 1 ? (
+                                        <span><strong className="font-bold text-slate-900">{parts[0]}:</strong>{parts.slice(1).join(':')}</span>
+                                      ) : (
+                                        event
+                                      )}
+                                    </span>
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center py-10 text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                              <IconInfo size={32} className="mb-3 opacity-40" />
+                              <p className="text-base font-medium">Inga inplanerade aktiviteter denna månad.</p>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="h-full flex flex-col items-center justify-center text-center opacity-50">
+                        <IconCalendar size={48} className="mb-4" />
+                        <h3 className="text-xl font-bold">Välj en månad</h3>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-slate-800 rounded-3xl p-8 shadow-md text-white">
+                    <h3 className="text-lg font-bold mb-5 flex items-center gap-3 text-slate-100">
+                      <IconRefreshCw size={20} className="text-slate-400" />
+                      Löpande under året
+                    </h3>
+                    <ul className="grid grid-cols-1 md:grid-cols-1 gap-x-6 gap-y-3">
+                      {currentWheel.ongoing.map((item, idx) => {
+                        const parts = item.split(':');
+                        return (
+                          <li key={idx} className="flex items-start gap-3 text-sm text-slate-300">
+                            <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${currentWheel.themeColor}`} />
+                            <span className="leading-snug text-base">
+                              {parts.length > 1 ? (
+                                <span><strong className="font-semibold text-white">{parts[0]}:</strong>{parts.slice(1).join(':')}</span>
+                              ) : (
+                                item
+                              )}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // --- RENDERERING ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
